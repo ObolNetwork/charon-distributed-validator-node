@@ -50,7 +50,7 @@ services:
 
   cl-lighthouse:
     profiles: [ cl-lighthouse ]
-    image: sigp/lighthouse:${LIGHTHOUSE_VERSION:-v8.3.3}
+    image: sigp/lighthouse:${LIGHTHOUSE_VERSION:-v8.4.0-rc.1}
     depends_on:
       jwt-init:
         condition: service_completed_successfully
