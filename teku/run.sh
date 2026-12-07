@@ -8,9 +8,9 @@ if [ "$(id -u)" = "0" ]; then
   HOME="$(getent passwd 1000 | cut -d: -f6)" exec setpriv --reuid=1000 --regid=1000 --init-groups "$0" "$@"
 fi
 
-# On a fresh setup charon writes proposer-config.json shortly after it starts, wait for it.
+# Charon writes proposer-config.json once it reaches the beacon node, which takes minutes if that restarts too, wait for it.
 PROPOSER_CONFIG_FILE="/opt/charon/node/vc-config/proposer-config.json"
-for _ in $(seq 60); do
+for _ in $(seq 300); do
     [[ -f "${PROPOSER_CONFIG_FILE}" ]] && break
     sleep 2
 done
