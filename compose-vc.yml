@@ -103,11 +103,11 @@ services:
 
   vc-prysm:
     profiles: [vc-prysm]
-    image: "prysm-validator-client:${VC_PRYSM_VERSION:-v7.3.2}"
+    image: "prysm-validator-client:${VC_PRYSM_VERSION:-v7.3.3}"
     build:
       context: prysm
       args:
-        VERSION: ${VC_PRYSM_VERSION:-v7.3.2}
+        VERSION: ${VC_PRYSM_VERSION:-v7.3.3}
     platform: "linux/amd64"
     depends_on: [charon]
     networks: [dvnode]

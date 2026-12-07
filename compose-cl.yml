@@ -12,7 +12,7 @@ services:
 
   cl-grandine:
     profiles: [ cl-grandine ]
-    image: sifrai/grandine:${CL_GRANDINE_VERSION:-${GRANDINE_VERSION:-3.0.0-rc.4}}
+    image: sifrai/grandine:${CL_GRANDINE_VERSION:-${GRANDINE_VERSION:-3.0.0-rc.5}}
     depends_on:
       jwt-init:
         condition: service_completed_successfully
@@ -168,7 +168,7 @@ services:
 
   cl-prysm:
     profiles: [ cl-prysm ]
-    image: gcr.io/prysmaticlabs/prysm/beacon-chain:${CL_PRYSM_VERSION:-v7.3.2}
+    image: gcr.io/prysmaticlabs/prysm/beacon-chain:${CL_PRYSM_VERSION:-v7.3.3}
     depends_on:
       jwt-init:
         condition: service_completed_successfully
