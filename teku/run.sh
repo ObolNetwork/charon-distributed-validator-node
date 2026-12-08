@@ -8,9 +8,9 @@ if [ "$(id -u)" = "0" ]; then
   HOME="$(getent passwd 1000 | cut -d: -f6)" exec setpriv --reuid=1000 --regid=1000 --init-groups "$0" "$@"
 fi
 
-# On a fresh setup charon writes proposer-config.json shortly after it starts, wait for it.
+# Charon writes proposer-config.json once it reaches the beacon node, which takes minutes if that restarts too, wait for it.
 PROPOSER_CONFIG_FILE="/opt/charon/node/vc-config/proposer-config.json"
-for _ in $(seq 60); do
+for _ in $(seq 300); do
     [[ -f "${PROPOSER_CONFIG_FILE}" ]] && break
     sleep 2
 done
@@ -39,17 +39,17 @@ else
     PROPOSER_CONFIG+=(--validators-proposer-default-fee-recipient="0x0000000000000000000000000000000000000000")
 fi
 
-# From the gloas fork, Teku signs builder request auths for the builders in --Xbuilder-urls one
+# From the gloas fork, Teku signs builder request auths for the builders in --builder-urls one
 # epoch ahead for charon to aggregate. Its builder settings are global, so per-builder overrides
 # don't apply.
 BUILDER_ARGS=()
 if [[ -f "${PROPOSER_CONFIG_FILE}" ]] && jq -e '.default_config.builder.builders[0]' "${PROPOSER_CONFIG_FILE}" >/dev/null; then
     builder() { jq -r ".default_config.builder.$1" "${PROPOSER_CONFIG_FILE}"; }
     BUILDER_ARGS=(
-        --Xbuilder-urls="$(jq -r '[.default_config.builder.builders[].url] | join(",")' "${PROPOSER_CONFIG_FILE}")"
-        --Xbuilder-min-bid="$(builder min_bid)"
-        --Xbuilder-boost-factor="$(builder builder_boost_factor)"
-        --Xbuilder-max-execution-payment="$(builder max_execution_payment)"
+        --builder-urls="$(jq -r '[.default_config.builder.builders[].url] | join(",")' "${PROPOSER_CONFIG_FILE}")"
+        --builder-min-bid="$(builder min_bid)"
+        --builder-boost-factor="$(builder builder_boost_factor)"
+        --builder-max-execution-payment="$(builder max_execution_payment)"
     )
 fi
 

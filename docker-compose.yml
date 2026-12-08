@@ -59,7 +59,7 @@ services:
   # |_| |_|\___|\__|_| |_|\___|_|  |_| |_| |_|_|_| |_|\__,_|
 
   nethermind:
-    image: nethermind/nethermind:${NETHERMIND_VERSION:-2.2.2}
+    image: nethermind/nethermind:${NETHERMIND_VERSION:-2.3.0}
     depends_on:
       jwt-init:
         condition: service_completed_successfully
@@ -101,7 +101,7 @@ services:
   #      |___/
 
   lighthouse:
-    image: sigp/lighthouse:${LIGHTHOUSE_VERSION:-v8.3.3}
+    image: sigp/lighthouse:${LIGHTHOUSE_VERSION:-v8.4.0-rc.1}
     depends_on:
       jwt-init:
         condition: service_completed_successfully
@@ -142,7 +142,7 @@ services:
   #  \___|_| |_|\__,_|_|  \___/|_| |_|
 
   charon:
-    image: obolnetwork/charon:${CHARON_VERSION:-v2.0.0-rc2}
+    image: obolnetwork/charon:${CHARON_VERSION:-v2.0.0-rc6}
     environment:
       - CHARON_BEACON_NODE_ENDPOINTS=${CHARON_BEACON_NODE_ENDPOINTS:-http://${CL:-lighthouse}:5052}
       - CHARON_BEACON_NODE_TIMEOUT=${CHARON_BEACON_NODE_TIMEOUT:-3s}
@@ -157,12 +157,12 @@ services:
       - CHARON_VALIDATOR_API_ADDRESS=0.0.0.0:3600
       - CHARON_MONITORING_ADDRESS=0.0.0.0:3620
       - CHARON_BUILDER_API=${BUILDER_API_ENABLED:-true}
-      - CHARON_BUILDER_URLS=${CHARON_BUILDER_URLS:-}
+      - CHARON_PROPOSER_CONFIG_BUILDER_URLS=${CHARON_PROPOSER_CONFIG_BUILDER_URLS:-}
       - CHARON_FEATURE_SET_ENABLE=${CHARON_FEATURE_SET_ENABLE:-}
       - CHARON_LOKI_ADDRESSES=${CHARON_LOKI_ADDRESSES:-http://loki:3100/loki/api/v1/push}
       - CHARON_LOKI_SERVICE=charon
       - CHARON_NICKNAME=${CHARON_NICKNAME:-}
-      - CHARON_EXECUTION_CLIENT_RPC_ENDPOINT=${CHARON_EXECUTION_CLIENT_RPC_ENDPOINT:-http://nethermind:8545}
+      - CHARON_EXECUTION_CLIENT_RPC_ENDPOINT=${CHARON_EXECUTION_CLIENT_RPC_ENDPOINT:-http://${EL:-nethermind}:8545}
     ports:
       - ${CHARON_PORT_P2P_TCP:-3610}:${CHARON_PORT_P2P_TCP:-3610}/tcp # P2P TCP libp2p
     labels:
@@ -183,7 +183,7 @@ services:
   # |_|\___/ \__,_|\___||___/\__\__,_|_|
 
   lodestar:
-    image: chainsafe/lodestar:${LODESTAR_VERSION:-v1.50.1}
+    image: chainsafe/lodestar:${LODESTAR_VERSION:-v2.0.0}
     profiles: [""]
     depends_on: [charon]
     entrypoint: /opt/lodestar/run.sh

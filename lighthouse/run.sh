@@ -7,8 +7,8 @@ DEFINITIONS="${VALIDATORS_DIR}/validator_definitions.yml"
 
 mkdir -p "${VALIDATORS_DIR}"
 
-# On a fresh setup charon writes proposer-config.json shortly after it starts, wait for it.
-for _ in $(seq 60); do
+# Charon writes proposer-config.json once it reaches the beacon node, which takes minutes if that restarts too, wait for it.
+for _ in $(seq 300); do
     [[ -f "${PROPOSER_CONFIG}" ]] && break
     sleep 2
 done
