@@ -51,6 +51,10 @@ echo
 echo "== Other published ports"
 # Container ports that peers must reach: EL, CL (incl. Prysm's 13000/12000) and charon.
 P2P_PORTS=" 30303 9000 12000 13000 3610 "
+# Charon publishes its P2P port on the same container port, which CHARON_PORT_P2P_TCP can change.
+charon_id=$(docker compose ps -q charon 2>/dev/null)
+charon_p2p=""
+[[ -n "$charon_id" ]] && charon_p2p=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$charon_id" 2>/dev/null | sed -n 's/^CHARON_P2P_TCP_ADDRESS=.*://p')
 before=$exposed
 while read -r service ports; do
   IFS=',' read -ra mappings <<<"$ports"
@@ -62,6 +66,7 @@ while read -r service ports; do
     container_port="${container_port%%/*}"
     case "$host" in 127.0.0.1:* | "[::1]:"* | "::1:"*) continue ;; esac
     [[ "$P2P_PORTS" == *" $container_port "* || "$service" == grafana ]] && continue
+    [[ "$service" == charon && -n "$charon_p2p" && "$container_port" == "$charon_p2p" ]] && continue
     exposure "$service publishes port $container_port on $host. Docker-published ports bypass ufw, so it is reachable unless a provider or network firewall blocks it. Bind it to 127.0.0.1 in .env or docker-compose.override.yml."
   done
 done < <(docker compose ps --format '{{.Service}} {{.Ports}}' 2>/dev/null)
