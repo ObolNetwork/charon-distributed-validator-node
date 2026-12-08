@@ -43,7 +43,7 @@ fi
 # epoch ahead for charon to aggregate. Its builder settings are global, so per-builder overrides
 # don't apply.
 BUILDER_ARGS=()
-if [[ -f "${PROPOSER_CONFIG_FILE}" ]] && jq -e '.default_config.builder.builders[0]' "${PROPOSER_CONFIG_FILE}" >/dev/null; then
+if [[ "${BUILDER_API_ENABLED}" == "true" && -f "${PROPOSER_CONFIG_FILE}" ]] && jq -e '.default_config.builder.builders[0]' "${PROPOSER_CONFIG_FILE}" >/dev/null; then
     builder() { jq -r ".default_config.builder.$1" "${PROPOSER_CONFIG_FILE}"; }
     BUILDER_ARGS=(
         --builder-urls="$(jq -r '[.default_config.builder.builders[].url] | join(",")' "${PROPOSER_CONFIG_FILE}")"

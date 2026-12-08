@@ -61,7 +61,7 @@ if [ -f "${PROPOSER_CONFIG_FILE}" ]; then
             proposer_config: {},
             default_config: {fee_recipient: d.fee_recipient, builder: {gas_limit: d.gas_limit}},
         };
-        if (d.builder) {
+        if (d.builder && process.env.BUILDER_API_ENABLED === "true") {
             // Per-entry override keys match the keymanager JSON format, pass through verbatim.
             Object.assign(out.default_config.builder, {
                 min_bid: d.builder.min_bid,

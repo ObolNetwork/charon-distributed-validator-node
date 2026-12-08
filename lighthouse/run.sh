@@ -50,10 +50,11 @@ echo "Generated ${DEFINITIONS}"
 
 # From the gloas fork, Lighthouse requests bids from the builders in builder_definitions.yml and
 # signs their builder request auths for charon to aggregate. Render it from charon's builder
-# settings, builder entries fall back to them for absent fields. JSON is valid YAML.
+# settings when the builder API is enabled, builder entries fall back to them for absent
+# fields. JSON is valid YAML.
 BUILDERS="${VALIDATORS_DIR}/builder_definitions.yml"
 rm -f "${BUILDERS}"
-if [[ -f "${PROPOSER_CONFIG}" ]] && jq -e '.default_config.builder' "${PROPOSER_CONFIG}" >/dev/null; then
+if [[ "${BUILDER_API_ENABLED}" == "true" && -f "${PROPOSER_CONFIG}" ]] && jq -e '.default_config.builder' "${PROPOSER_CONFIG}" >/dev/null; then
     jq '.default_config.builder as $d | {
         min_bid: ($d.min_bid | tonumber),
         builder_boost_factor: ($d.builder_boost_factor | tonumber),

@@ -68,7 +68,7 @@ if [[ -f "${PROPOSER_CONFIG_FILE}" ]]; then
             default_config: {
                 fee_recipient: $d.fee_recipient,
                 gas_limit: $d.gas_limit,
-                builder: ({enabled: $enabled, gas_limit: $d.gas_limit} + ($d.builder // {}))
+                builder: ({enabled: $enabled, gas_limit: $d.gas_limit} + (if $enabled then $d.builder // {} else {} end))
             }
         }' "${PROPOSER_CONFIG_FILE}" >/tmp/prysm-proposer-settings.json
     PROPOSER_SETTINGS+=(--proposer-settings-file="/tmp/prysm-proposer-settings.json")
