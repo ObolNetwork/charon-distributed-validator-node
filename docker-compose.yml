@@ -270,8 +270,9 @@ networks:
 configs:
   # A config with content, unlike a secret from an environment variable, still works when PROM_REMOTE_WRITE_TOKEN
   # is unset (older .env files comment it out): Prometheus then exits on its own and nothing else is held back.
+  # The prefix keeps the content non-empty: Compose treats empty content as a file config on the project directory.
   prom_remote_write_token:
-    content: ${PROM_REMOTE_WRITE_TOKEN:-}
+    content: "token=${PROM_REMOTE_WRITE_TOKEN:-}"
 
 volumes:
   jwt:
