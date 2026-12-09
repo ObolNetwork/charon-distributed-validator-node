@@ -169,6 +169,11 @@ services:
       -addr=0.0.0.0:18550
       -relay-check
       -relays=${MEVBOOST_RELAYS}
+      -request-timeout-getheader=${MEVBOOST_TIMEOUT_GETHEADER:-950}
+      -request-timeout-getpayload=${MEVBOOST_TIMEOUT_GETPAYLOAD:-4000}
+      -request-timeout-regval=${MEVBOOST_TIMEOUT_REGVAL:-3000}
+      -metrics
+      -metrics-addr=0.0.0.0:18551
     labels:
       - "alloy-monitored=${MEV_BOOST_ALLOY_MONITORED:-true}"
     networks: [dvnode]
