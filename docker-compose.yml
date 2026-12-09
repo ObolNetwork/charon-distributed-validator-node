@@ -102,6 +102,12 @@ services:
       - CHARON_BUILDER_API=${BUILDER_API_ENABLED:-true}
       # Falls back to the MEV-Boost relays.
       - CHARON_PROPOSER_CONFIG_BUILDER_URLS=${CHARON_PROPOSER_CONFIG_BUILDER_URLS:-${MEV_RELAYS:-${MEVBOOST_RELAYS:-}}}
+      - CHARON_PROPOSER_CONFIG_GAS_LIMIT=${CHARON_PROPOSER_CONFIG_GAS_LIMIT:-}
+      - CHARON_PROPOSER_CONFIG_BUILDER_MIN_BID=${CHARON_PROPOSER_CONFIG_BUILDER_MIN_BID:-}
+      - CHARON_PROPOSER_CONFIG_BUILDER_BOOST_FACTOR=${CHARON_PROPOSER_CONFIG_BUILDER_BOOST_FACTOR:-}
+      - CHARON_PROPOSER_CONFIG_BUILDER_MAX_EXECUTION_PAYMENT=${CHARON_PROPOSER_CONFIG_BUILDER_MAX_EXECUTION_PAYMENT:-}
+      - CHARON_GRAFFITI=${CHARON_GRAFFITI:-}
+      - CHARON_GRAFFITI_DISABLE_CLIENT_APPEND=${CHARON_GRAFFITI_DISABLE_CLIENT_APPEND:-false}
       - CHARON_FEATURE_SET_ENABLE=${CHARON_FEATURE_SET_ENABLE:-}
       - CHARON_LOKI_ADDRESSES=${CHARON_LOKI_ADDRESSES:-http://loki:3100/loki/api/v1/push}
       - CHARON_LOKI_SERVICE=charon
@@ -230,7 +236,7 @@ networks:
 
 configs:
   # A config with content, unlike a secret from an environment variable, still works when PROM_REMOTE_WRITE_TOKEN
-  # is unset (older .env files comment it out): Prometheus then exits on its own and nothing else is held back.
+  # is unset: Prometheus then runs without remote write.
   # The prefix keeps the content non-empty: Compose treats empty content as a file config on the project directory.
   prom_remote_write_token:
     content: "token=${PROM_REMOTE_WRITE_TOKEN:-}"
