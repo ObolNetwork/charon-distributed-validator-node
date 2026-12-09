@@ -14,9 +14,14 @@ VC_SECRETS_DIR="${VC_DATA_DIR}/secrets"
 # Remove the cache and the locks a killed Lodestar leaves behind, to avoid keystore locking issues.
 rm -rf "${VC_DATA_DIR}/cache" "${VC_KEYS_DIR}"/*/voting-keystore.json.lock
 
-# Claim the bundle with one rename, so vc-files cannot replace it while it is imported. An import that was
-# interrupted left its claimed bundle here and starts over from it.
-[ -d "${CHARON_CLAIMED_DIR}" ] || mv "${CHARON_BUNDLE_DIR}" "${CHARON_CLAIMED_DIR}" 2>/dev/null || true
+# Claim the bundle with one rename, so vc-files cannot replace it while it is imported. A new bundle replaces one
+# claimed before, e.g. another client's. Without a new one, an import that was interrupted starts over from the
+# bundle it claimed.
+rm -rf "${CHARON_CLAIMED_DIR}.new"
+if mv "${CHARON_BUNDLE_DIR}" "${CHARON_CLAIMED_DIR}.new" 2>/dev/null; then
+    rm -rf "${CHARON_CLAIMED_DIR}"
+    mv "${CHARON_CLAIMED_DIR}.new" "${CHARON_CLAIMED_DIR}"
+fi
 
 if [ -d "${CHARON_CLAIMED_DIR}" ]; then
     # vc-files writes the files for the client in VC, which can differ from the one the profiles start. Its layout
