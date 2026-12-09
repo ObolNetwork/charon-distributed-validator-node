@@ -7,6 +7,7 @@ global:
     cluster_name: "$CLUSTER_NAME"
     cluster_peer: "$CLUSTER_PEER"
 
+# run.sh removes this section, up to scrape_configs, when PROM_REMOTE_WRITE_TOKEN is not set.
 remote_write:
   - url: https://vm.monitoring.gcp.obol.tech/write
     authorization:
