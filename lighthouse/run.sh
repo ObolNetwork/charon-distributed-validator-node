@@ -2,23 +2,32 @@
 
 set -e
 
-# The vc-files service leaves Lighthouse's keystores, validator and builder definitions in .charon/vc-files before
+# The vc-files service leaves Lighthouse's keystores, validator and builder definitions in .charon/vc-files/bundle before
 # this starts, in Lighthouse's own layout: a directory per validator with its keystore, the passwords apart.
-CHARON_KEYS_DIR="/opt/charon/vc-files/keys"
-CHARON_CONFIG_DIR="/opt/charon/vc-files/config"
+CHARON_BUNDLE_DIR="/opt/charon/vc-files/bundle"
+CHARON_CLAIMED_DIR="/opt/charon/vc-files/claimed"
+CHARON_KEYS_DIR="${CHARON_CLAIMED_DIR}/keys"
+CHARON_CONFIG_DIR="${CHARON_CLAIMED_DIR}/config"
 # The validator definitions name the keystores by their path here: --lighthouse-dir in vc-files/run.sh.
 VC_DATA_DIR="/opt/data"
 VC_KEYS_DIR="${VC_DATA_DIR}/validators"
 VC_SECRETS_DIR="${VC_DATA_DIR}/secrets"
 
-if [ -d "${CHARON_KEYS_DIR}" ]; then
+# Claim the bundle with one rename, so vc-files cannot replace it while it is imported. An import that was
+# interrupted left its claimed bundle here and starts over from it.
+[ -d "${CHARON_CLAIMED_DIR}" ] || mv "${CHARON_BUNDLE_DIR}" "${CHARON_CLAIMED_DIR}" 2>/dev/null || true
+
+if [ -d "${CHARON_CLAIMED_DIR}" ]; then
     # vc-files writes the files for the client in VC, which can differ from the one the profiles start. Its layout
     # is not this client's, so stop before replacing any keys.
-    FILES_CLIENT="$(cat /opt/charon/vc-files/client 2>/dev/null || true)"
+    FILES_CLIENT="$(cat "${CHARON_CLAIMED_DIR}/client" 2>/dev/null || true)"
     if [ "${FILES_CLIENT}" != "lighthouse" ]; then
         echo "ERROR: .charon/vc-files holds the files of '${FILES_CLIENT}', not of lighthouse. Set VC=vc-lighthouse in .env and run docker compose up -d again." >&2
         exit 1
     fi
+
+    # The earlier import is replaced from here on, so until this one is complete vc-files must not count on it.
+    rm -f /opt/charon/vc-files/imported
 
     # Replace the keystores and definitions, but keep the slashing protection DB
     # (validators/slashing_protection.sqlite). validator_keys is where earlier versions copied the keystores.
@@ -42,7 +51,7 @@ if [ -d "${CHARON_KEYS_DIR}" ]; then
     echo "Imported builder preferences config to ${VC_KEYS_DIR}/builder_definitions.yml"
 
     # Lighthouse runs from its own copy, .charon keeps none.
-    rm -rf "${CHARON_KEYS_DIR}" "${CHARON_CONFIG_DIR}" /opt/charon/vc-files/client
+    rm -rf "${CHARON_CLAIMED_DIR}"
     # Tells vc-files that this client has an earlier import to start from, should writing the files fail later.
     echo "lighthouse" >/opt/charon/vc-files/imported
 else

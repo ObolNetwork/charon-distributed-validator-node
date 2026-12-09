@@ -42,26 +42,32 @@ if [ ! -f "${PROPOSER_CONFIG_FILE}" ]; then
     echo "ERROR: check docker compose logs charon and the consensus client, then run docker compose up -d again." >&2
 fi
 
-# Start from empty directories, so files of removed validators or of a client used before are not kept. The
-# directory itself stays, the validator clients mount it.
-rm -rf "${FILES_DIR}/keys" "${FILES_DIR}/config" "${FILES_DIR}/client"
+# The files are written to new and published as bundle with one rename, and an unclaimed bundle is taken away with
+# one rename before it is removed. The validator client claims the bundle with a rename too, so it never imports a
+# half-written or half-removed one. Removing the old bundle keeps files of removed validators or of a client used
+# before from staying.
+NEW_DIR="${FILES_DIR}/new"
+BUNDLE_DIR="${FILES_DIR}/bundle"
+mv "${BUNDLE_DIR}" "${FILES_DIR}/old" 2>/dev/null || true
+rm -rf "${FILES_DIR}/old" "${NEW_DIR}"
 
 # Lighthouse's definitions name the keystores by absolute path under its data directory: /opt/data in its
 # container, where its run.sh copies them. The other clients ignore --lighthouse-dir.
 if charon alpha validator keys "${CLIENT}" \
-    --output-dir="${FILES_DIR}/keys" \
+    --output-dir="${NEW_DIR}/keys" \
     --validator-keys-dir="${NODE_DIR}/validator_keys" &&
     charon alpha validator config "${CLIENT}" \
-        --output-dir="${FILES_DIR}/config" \
+        --output-dir="${NEW_DIR}/config" \
         --proposer-config-file="${PROPOSER_CONFIG_FILE}" \
         --validator-keys-dir="${NODE_DIR}/validator_keys" \
         --lighthouse-dir=/opt/data; then
     # Names the client the files are for: each client has its own layout, and its run.sh refuses another one's.
-    echo "${CLIENT}" >"${FILES_DIR}/client"
+    echo "${CLIENT}" >"${NEW_DIR}/client"
+    mv "${NEW_DIR}" "${BUNDLE_DIR}"
     exit 0
 fi
 
-rm -rf "${FILES_DIR}/keys" "${FILES_DIR}/config" "${FILES_DIR}/client"
+rm -rf "${NEW_DIR}"
 
 # A proposer config the client cannot take must not stop a validator client that ran before: it keeps what it
 # imported then. Its run.sh records that import in the imported file.

@@ -2,9 +2,11 @@
 
 set -e
 
-# The vc-files service leaves Teku's keystores and proposer config in .charon/vc-files before this starts.
-CHARON_KEYS_DIR="/opt/charon/vc-files/keys"
-CHARON_CONFIG_DIR="/opt/charon/vc-files/config"
+# The vc-files service leaves Teku's keystores and proposer config in .charon/vc-files/bundle before this starts.
+CHARON_BUNDLE_DIR="/opt/charon/vc-files/bundle"
+CHARON_CLAIMED_DIR="/opt/charon/vc-files/claimed"
+CHARON_KEYS_DIR="${CHARON_CLAIMED_DIR}/keys"
+CHARON_CONFIG_DIR="${CHARON_CLAIMED_DIR}/config"
 VC_DATA_DIR="/home/data"
 VC_KEYS_DIR="${VC_DATA_DIR}/keystores"
 
@@ -16,14 +18,21 @@ if [ "$(id -u)" = "0" ]; then
   HOME="$(getent passwd 1000 | cut -d: -f6)" exec setpriv --reuid=1000 --regid=1000 --init-groups "$0" "$@"
 fi
 
-if [ -d "${CHARON_KEYS_DIR}" ]; then
+# Claim the bundle with one rename, so vc-files cannot replace it while it is imported. An import that was
+# interrupted left its claimed bundle here and starts over from it.
+[ -d "${CHARON_CLAIMED_DIR}" ] || mv "${CHARON_BUNDLE_DIR}" "${CHARON_CLAIMED_DIR}" 2>/dev/null || true
+
+if [ -d "${CHARON_CLAIMED_DIR}" ]; then
     # vc-files writes the files for the client in VC, which can differ from the one the profiles start. Its layout
     # is not this client's, so stop before replacing any keys.
-    FILES_CLIENT="$(cat /opt/charon/vc-files/client 2>/dev/null || true)"
+    FILES_CLIENT="$(cat "${CHARON_CLAIMED_DIR}/client" 2>/dev/null || true)"
     if [ "${FILES_CLIENT}" != "teku" ]; then
         echo "ERROR: .charon/vc-files holds the files of '${FILES_CLIENT}', not of teku. Set VC=vc-teku in .env and run docker compose up -d again." >&2
         exit 1
     fi
+
+    # The earlier import is replaced from here on, so until this one is complete vc-files must not count on it.
+    rm -f /opt/charon/vc-files/imported
 
     # Copy validator keys to VC directory
     echo "Importing validator keys..."
@@ -38,7 +47,7 @@ if [ -d "${CHARON_KEYS_DIR}" ]; then
     echo "Imported proposer and builder preferences config to ${VC_DATA_DIR}/teku-proposer-config.json"
 
     # Teku runs from its own copy, .charon keeps none.
-    rm -rf "${CHARON_KEYS_DIR}" "${CHARON_CONFIG_DIR}" /opt/charon/vc-files/client
+    rm -rf "${CHARON_CLAIMED_DIR}"
     # Tells vc-files that this client has an earlier import to start from, should writing the files fail later.
     echo "teku" >/opt/charon/vc-files/imported
 else
