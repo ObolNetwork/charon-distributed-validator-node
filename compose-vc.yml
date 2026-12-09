@@ -8,6 +8,8 @@
 # flags Nimbus takes. Each VC mounts only that folder, moves its validator keys and settings into its own data
 # directory and runs only from there, so .charon keeps no copy of them. A VC restarted on its own finds the folder
 # empty and starts with what it moved before.
+# On a first start, `docker compose up -d` waits for vc-files until charon has written the proposer config, which it
+# does once it reaches the beacon node: up to 10 minutes. If that is interrupted, run `docker compose up -d` again.
 # If writing the files fails, a VC that imported before starts with that import, and vc-files stops one that never
 # did, since it would have nothing to start from.
 # The vc-files service is in docker-compose.yml, beside the default lodestar that uses it too. After the proposer

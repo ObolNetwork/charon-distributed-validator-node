@@ -26,11 +26,21 @@ if [ -z "${CLIENT}" ]; then
     exit 1
 fi
 
-# Charon writes proposer-config.json once it reaches the beacon node, which takes minutes if that restarts too, wait for it.
-for _ in $(seq 300); do
-    [ -f "${PROPOSER_CONFIG_FILE}" ] && break
+# Charon writes proposer-config.json once it reaches the beacon node, which takes minutes if that restarts too, wait
+# for it. `docker compose up` waits for this service, so on a first start it can block that long.
+WAITED=0
+while [ ! -f "${PROPOSER_CONFIG_FILE}" ] && [ "${WAITED}" -lt 600 ]; do
+    if [ $((WAITED % 30)) -eq 0 ]; then
+        echo "Waiting for charon to write proposer-config.json, which it does once it reaches the beacon node (${WAITED}s of 600s)"
+    fi
     sleep 2
+    WAITED=$((WAITED + 2))
 done
+
+if [ ! -f "${PROPOSER_CONFIG_FILE}" ]; then
+    echo "ERROR: charon did not write .charon/vc-config/proposer-config.json within 10 minutes, so it has not reached a beacon node." >&2
+    echo "ERROR: check docker compose logs charon and the consensus client, then run docker compose up -d again." >&2
+fi
 
 # Start from empty directories, so files of removed validators or of a client used before are not kept. The
 # directory itself stays, the validator clients mount it.
