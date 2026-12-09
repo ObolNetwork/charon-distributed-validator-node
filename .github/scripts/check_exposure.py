@@ -206,12 +206,13 @@ def check_socket_proxy():
     """Returns errors if anything besides Alloy can reach the socket proxy, or its haproxy allowlist admits other methods or a forbidden request, or refuses a call Alloy needs."""
     errors = []
     for path, services in compose_files():
-        service = services.get(SOCKET_PROXY)
-        if service is None:
-            continue
+        # Checked in every file: a service can join the network from a file that does not define the proxy.
         for name, other in services.items():
             if name not in (SOCKET_PROXY, "alloy") and "docker-api" in (other.get("networks") or []):
                 errors.append(f"{path}: only alloy and {SOCKET_PROXY} may join the docker-api network, not {name}")
+        service = services.get(SOCKET_PROXY)
+        if service is None:
+            continue
         mounts = [str(v) for v in service.get("volumes") or []]
         cfg = next((m.split(":")[0] for m in mounts if m.endswith(":/usr/local/etc/haproxy/haproxy.cfg:ro")), None)
         if service.get("command") or cfg is None:
