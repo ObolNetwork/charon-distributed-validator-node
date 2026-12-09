@@ -154,7 +154,7 @@ services:
 
   cl-prysm:
     profiles: [ cl-prysm ]
-    image: gcr.io/prysmaticlabs/prysm/beacon-chain:${CL_PRYSM_VERSION:-v7.4.0}
+    image: gcr.io/offchainlabs/prysm/beacon-chain:${CL_PRYSM_VERSION:-v7.4.0}
     restart: unless-stopped
     labels:
       - "alloy-monitored=${CL_PRYSM_ALLOY_MONITORED:-true}"
