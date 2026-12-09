@@ -196,7 +196,7 @@ services:
       - source: prom_remote_write_token
         target: /run/prom_remote_write_token
     environment:
-      SERVICE_OWNER: ${SERVICE_OWNER:-obol-cdvn}
+      SERVICE_OWNER: ${SERVICE_OWNER:-}
       CLUSTER_NAME: ${CLUSTER_NAME:-}
       CLUSTER_PEER: ${CLUSTER_PEER:-}
     volumes:

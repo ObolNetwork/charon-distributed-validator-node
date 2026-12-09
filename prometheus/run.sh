@@ -2,8 +2,11 @@
 
 if [ -z "$SERVICE_OWNER" ]
 then
-  echo "\$SERVICE_OWNER variable is empty" >&2
-  exit 1
+  if [ -n "$CLUSTER_NAME" ] && [ -n "$CLUSTER_PEER" ]; then
+    export SERVICE_OWNER="${CLUSTER_NAME}-${CLUSTER_PEER}"
+  else
+    export SERVICE_OWNER="unknown"
+  fi
 fi
 
 # Compose puts the token in a file; the variable still works if an override file sets it.
