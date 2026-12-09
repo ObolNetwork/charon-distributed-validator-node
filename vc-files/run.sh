@@ -12,6 +12,15 @@ NODE_DIR="/opt/charon/.charon"
 PROPOSER_CONFIG_FILE="${NODE_DIR}/vc-config/proposer-config.json"
 FILES_DIR="${NODE_DIR}/vc-files"
 
+# Docker creates a missing .charon/vc-files as root when a container that mounts it starts first. Start as root only
+# to create the directory and hand it to the charon user, then re-run this script as that user.
+if [ "$(id -u)" = "0" ]; then
+    mkdir -p "${FILES_DIR}"
+    chown charon:charon "${FILES_DIR}"
+    chmod 700 "${FILES_DIR}"
+    HOME="$(getent passwd charon | cut -d: -f6)" exec setpriv --reuid=charon --regid=charon --init-groups "$0" "$@"
+fi
+
 if [ -z "${CLIENT}" ]; then
     echo "VC is not set, set it in .env to the validator client to write the files for"
     exit 1
@@ -25,8 +34,6 @@ done
 
 # Start from empty directories, so files of removed validators or of a client used before are not kept. The
 # directory itself stays, the validator clients mount it.
-mkdir -p "${FILES_DIR}"
-chmod 700 "${FILES_DIR}"
 rm -rf "${FILES_DIR}/keys" "${FILES_DIR}/config"
 
 # Lighthouse's definitions name the keystores by absolute path under its data directory: /opt/data in its

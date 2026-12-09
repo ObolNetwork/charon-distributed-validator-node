@@ -144,6 +144,8 @@ services:
   vc-files:
     profiles: ["", vc-lodestar, vc-lighthouse, vc-nimbus, vc-prysm, vc-teku]
     image: obolnetwork/charon:${CHARON_VERSION:-v2.0.0-rc6}
+    # Starts as root so run.sh can hand .charon/vc-files to the charon user; the charon commands run as that user.
+    user: root
     depends_on: [charon]
     entrypoint: /opt/vc-files/run.sh
     environment:
