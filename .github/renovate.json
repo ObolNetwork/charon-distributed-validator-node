@@ -1,44 +1,126 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended"
+  ],
   "semanticCommits": "enabled",
-  "enabledManagers": ["github-actions", "regex"],
+  "enabledManagers": [
+    "github-actions",
+    "regex"
+  ],
   "customManagers": [
     {
       "customType": "regex",
-      "fileMatch": ["^docker-compose\\.yml$", "^relay/docker-compose\\.yml$"],
-      "matchStrings": ["image:\\s*obolnetwork/charon:\\$\\{CHARON_VERSION:-v?(?<currentValue>[\\w.-]+)}"],
+      "fileMatch": [
+        "^docker-compose\\.yml$",
+        "^relay/docker-compose\\.yml$"
+      ],
+      "matchStrings": [
+        "image:\\s*obolnetwork/charon:\\$\\{CHARON_VERSION:-v?(?<currentValue>[\\w.-]+)}"
+      ],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "ObolNetwork/charon",
       "versioningTemplate": "semver"
     },
     {
       "customType": "regex",
-      "fileMatch": ["(^|/)docker-compose\\.ya?ml$", "(^|/)compose[^/]*\\.ya?ml$"],
-      "matchStrings": ["image:\\s*(?<depName>[^:\\s]+):\\$\\{[A-Z_]+:-(?<currentValue>[^}]+)\\}"],
+      "fileMatch": [
+        "(^|/)docker-compose\\.ya?ml$",
+        "(^|/)compose[^/]*\\.ya?ml$"
+      ],
+      "matchStrings": [
+        "image:\\s*(?<depName>[^:\\s\"$]+):(?:\\$\\{[A-Z_]+:-)+(?<currentValue>[^}]+)\\}"
+      ],
+      "datasourceTemplate": "docker",
+      "description": "Images with the tag as a variable default, also nested: image:${A:-${B:-tag}}"
+    },
+    {
+      "description": "Validator client built locally on the official image: its version is an image tag and a build argument",
+      "customType": "regex",
+      "fileMatch": [
+        "^compose-vc\\.yml$"
+      ],
+      "matchStrings": [
+        "\\$\\{VC_LIGHTHOUSE_VERSION:-(?<currentValue>[^}]+)\\}"
+      ],
+      "depNameTemplate": "sigp/lighthouse",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Validator client built locally on the official image: its version is an image tag and a build argument",
+      "customType": "regex",
+      "fileMatch": [
+        "^compose-vc\\.yml$"
+      ],
+      "matchStrings": [
+        "\\$\\{VC_NIMBUS_VERSION:-(?<currentValue>[^}]+)\\}"
+      ],
+      "depNameTemplate": "statusim/nimbus-validator-client",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Validator client built locally on the official image: its version is an image tag and a build argument",
+      "customType": "regex",
+      "fileMatch": [
+        "^compose-vc\\.yml$"
+      ],
+      "matchStrings": [
+        "\\$\\{VC_PRYSM_VERSION:-(?<currentValue>[^}]+)\\}"
+      ],
+      "depNameTemplate": "gcr.io/offchainlabs/prysm/validator",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Validator client built locally on the official image: its version is an image tag and a build argument",
+      "customType": "regex",
+      "fileMatch": [
+        "^compose-vc\\.yml$"
+      ],
+      "matchStrings": [
+        "\\$\\{VC_TEKU_VERSION:-(?<currentValue>[^}]+)\\}"
+      ],
+      "depNameTemplate": "consensys/teku",
       "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
     {
       "description": "GitHub Actions CI updates",
-      "matchManagers": ["github-actions"],
-      "labels": ["renovate/github-actions"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "labels": [
+        "renovate/github-actions"
+      ],
       "groupName": "GitHub Actions updates"
     },
     {
       "description": "Charon updates",
-      "matchManagers": ["regex"],
-      "matchDepNames": ["ObolNetwork/charon"],
-      "labels": ["renovate/charon"],
+      "matchManagers": [
+        "regex"
+      ],
+      "matchDepNames": [
+        "ObolNetwork/charon"
+      ],
+      "labels": [
+        "renovate/charon"
+      ],
       "groupName": "Charon updates"
     },
     {
-      "description": "Docker dependency updates (non-Charon)",
-      "matchManagers": ["regex"],
-      "excludeDepNames": ["ObolNetwork/charon"],
-      "labels": ["renovate/docker"],
-      "groupName": "Docker dependency updates"
+      "description": "Docker dependency updates (non-Charon), majors in the same PR",
+      "matchManagers": [
+        "regex"
+      ],
+      "excludeDepNames": [
+        "ObolNetwork/charon"
+      ],
+      "labels": [
+        "renovate/docker"
+      ],
+      "groupName": "Docker dependency updates",
+      "separateMajorMinor": false
     }
-  ]
+  ],
+  "minimumReleaseAge": "3 days"
 }
