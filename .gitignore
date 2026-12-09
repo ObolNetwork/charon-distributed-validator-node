@@ -11,6 +11,10 @@ cluster-lock.json
 data/
 .idea
 .charon
+# Teku directory for slashing protection files
+teku/validator/
+# Teku directory for storing logs
+teku/logs/
 # Configs that older releases rendered here; they are now rendered inside the containers.
 prometheus/prometheus.yml
 alloy/config.alloy
