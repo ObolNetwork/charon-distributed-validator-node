@@ -96,14 +96,23 @@ mkdir -p "$OUTPUT_DIR"
 
 echo "Exporting slashing protection data using vc-nimbus container..."
 
-# Export slashing protection data using a temporary container based on vc-nimbus service.
-# Note: slashingdb commands are in nimbus_beacon_node, not nimbus_validator_client.
-# Nimbus requires --data-dir BEFORE the subcommand.
-# We use docker compose run to create a temporary container with the same volumes.
-if ! docker compose run --rm -T \
+# Note: slashingdb commands are in nimbus_beacon_node, not nimbus_validator_client. So this runs the beacon node
+# image, with the tag and the data directory of the vc-nimbus service, in a temporary container without network.
+# Root as vc-nimbus starts: vc-nimbus hands its data directory back to uid 1000 on its next start.
+VC_NIMBUS_CONFIG="$(docker compose --profile vc-nimbus config --format json | jq '.services["vc-nimbus"]')"
+NIMBUS_BN_IMAGE="$(echo "$VC_NIMBUS_CONFIG" | jq -r '.image' | sed 's|nimbus-validator-client|nimbus-eth2|')"
+NIMBUS_DATA_DIR="$(echo "$VC_NIMBUS_CONFIG" | jq -r '.volumes[] | select(.target == "/home/user/data") | .source')"
+
+if [ -z "$NIMBUS_BN_IMAGE" ] || [ -z "$NIMBUS_DATA_DIR" ]; then
+    echo "Error: could not read the image and data directory of vc-nimbus from docker compose config" >&2
+    exit 1
+fi
+
+# Export slashing protection data. Nimbus requires --data-dir BEFORE the subcommand.
+if ! docker run --rm --user root --network none \
+    -v "$NIMBUS_DATA_DIR":/home/user/data \
     -v "$OUTPUT_DIR":/tmp/asdb-export \
-    --entrypoint /home/user/nimbus_beacon_node \
-    vc-nimbus --data-dir=/home/user/data slashingdb export /tmp/asdb-export/slashing-protection.json; then
+    "$NIMBUS_BN_IMAGE" --data-dir=/home/user/data slashingdb export /tmp/asdb-export/slashing-protection.json; then
     echo "Error: Failed to export slashing protection from vc-nimbus" >&2
     exit 1
 fi

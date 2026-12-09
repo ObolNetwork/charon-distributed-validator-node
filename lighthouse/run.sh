@@ -1,93 +1,75 @@
 #!/bin/bash
 
-KEYS_DIR="/opt/charon/validator_keys"
-PROPOSER_CONFIG="/opt/charon/node/vc-config/proposer-config.json"
-VALIDATORS_DIR="/opt/data/validators"
-DEFINITIONS="${VALIDATORS_DIR}/validator_definitions.yml"
+set -e
 
-mkdir -p "${VALIDATORS_DIR}"
+# The vc-files service leaves Lighthouse's keystores, validator and builder definitions in .charon/vc-files/bundle before
+# this starts, in Lighthouse's own layout: a directory per validator with its keystore, the passwords apart.
+CHARON_BUNDLE_DIR="/opt/charon/vc-files/bundle"
+CHARON_CLAIMED_DIR="/opt/charon/vc-files/claimed"
+CHARON_KEYS_DIR="${CHARON_CLAIMED_DIR}/keys"
+CHARON_CONFIG_DIR="${CHARON_CLAIMED_DIR}/config"
+# The validator definitions name the keystores by their path here: --lighthouse-dir in vc-files/run.sh.
+VC_DATA_DIR="/opt/data"
+VC_KEYS_DIR="${VC_DATA_DIR}/validators"
+VC_SECRETS_DIR="${VC_DATA_DIR}/secrets"
 
-# Charon writes proposer-config.json once it reaches the beacon node, which takes minutes if that restarts too, wait for it.
-for _ in $(seq 300); do
-    [[ -f "${PROPOSER_CONFIG}" ]] && break
-    sleep 2
-done
-
-# Author the validator definitions from the mounted charon keystores, replacing
-# `lighthouse account validator import`. The file is regenerated on every start so
-# proposer-config.json updates apply on restart; edit that file, not this one.
-if [[ -f "${PROPOSER_CONFIG}" ]]; then
-    echo "proposer-config.json found, applying proposer settings per validator"
-else
-    echo "proposer-config.json not found, generating validator definitions without proposer settings"
+# Claim the bundle with one rename, so vc-files cannot replace it while it is imported. A new bundle replaces one
+# claimed before, e.g. another client's. Without a new one, an import that was interrupted starts over from the
+# bundle it claimed.
+rm -rf "${CHARON_CLAIMED_DIR}.new"
+if mv "${CHARON_BUNDLE_DIR}" "${CHARON_CLAIMED_DIR}.new" 2>/dev/null; then
+    rm -rf "${CHARON_CLAIMED_DIR}"
+    mv "${CHARON_CLAIMED_DIR}.new" "${CHARON_CLAIMED_DIR}"
 fi
 
-rm -f "${DEFINITIONS}.tmp"
-for keystore in "${KEYS_DIR}"/keystore-*.json; do
-    pubkey="0x$(jq -r .pubkey "${keystore}")"
-
-    {
-        echo "- enabled: true"
-        echo "  voting_public_key: \"${pubkey}\""
-        echo "  type: local_keystore"
-        echo "  voting_keystore_path: ${keystore}"
-        echo "  voting_keystore_password_path: ${keystore%.json}.txt"
-
-        if [[ -f "${PROPOSER_CONFIG}" ]]; then
-            # Entries only carry fields diverging from default_config, absent fields fall back to it.
-            fee_recipient=$(jq -r --arg pk "${pubkey}" '.proposer_config[$pk].fee_recipient // .default_config.fee_recipient' "${PROPOSER_CONFIG}")
-            gas_limit=$(jq -r --arg pk "${pubkey}" '.proposer_config[$pk].gas_limit // .default_config.gas_limit' "${PROPOSER_CONFIG}")
-
-            echo "  suggested_fee_recipient: \"${fee_recipient}\""
-            echo "  gas_limit: ${gas_limit}"
-            echo "  builder_proposals: ${BUILDER_API_ENABLED}"
-        fi
-    } >>"${DEFINITIONS}.tmp"
-done
-mv "${DEFINITIONS}.tmp" "${DEFINITIONS}"
-
-echo "Generated ${DEFINITIONS}"
-
-# From the gloas fork, Lighthouse requests bids from the builders in builder_definitions.yml and
-# signs their builder request auths for charon to aggregate. Render it from charon's builder
-# settings, builder entries fall back to them for absent fields. JSON is valid YAML.
-BUILDERS="${VALIDATORS_DIR}/builder_definitions.yml"
-rm -f "${BUILDERS}"
-if [[ -f "${PROPOSER_CONFIG}" ]] && jq -e '.default_config.builder' "${PROPOSER_CONFIG}" >/dev/null; then
-    jq '.default_config.builder as $d | {
-        min_bid: ($d.min_bid | tonumber),
-        builder_boost_factor: ($d.builder_boost_factor | tonumber),
-        builders: [$d.builders[] | {
-            enabled: true,
-            url: .url,
-            max_execution_payment: ((.max_execution_payment // $d.max_execution_payment) | tonumber)
-        }
-        + (if .min_bid then {min_bid: (.min_bid | tonumber)} else {} end)
-        + (if .builder_boost_factor then {builder_boost_factor: (.builder_boost_factor | tonumber)} else {} end)]
-    }' "${PROPOSER_CONFIG}" >"${BUILDERS}"
-    echo "Generated ${BUILDERS}"
-fi
-
-EXTRA_FLAGS=()
-if [[ ! -f "${PROPOSER_CONFIG}" ]]; then
-    # Global fallbacks when validator definitions carry no proposer settings: the zero
-    # default fee recipient, which charon overrides pre-gloas, and process-wide builder
-    # participation. With a proposer config both are set per validator instead.
-    EXTRA_FLAGS+=(--suggested-fee-recipient "0x0000000000000000000000000000000000000000")
-
-    if [[ "${BUILDER_API_ENABLED}" == "true" ]]; then
-        EXTRA_FLAGS+=(--builder-proposals)
+if [ -d "${CHARON_CLAIMED_DIR}" ]; then
+    # vc-files writes the files for the client in VC, which can differ from the one the profiles start. Its layout
+    # is not this client's, so stop before replacing any keys.
+    FILES_CLIENT="$(cat "${CHARON_CLAIMED_DIR}/client" 2>/dev/null || true)"
+    if [ "${FILES_CLIENT}" != "lighthouse" ]; then
+        echo "ERROR: .charon/vc-files holds the files of '${FILES_CLIENT}', not of lighthouse. Set VC=vc-lighthouse in .env and run docker compose up -d again." >&2
+        exit 1
     fi
+
+    # The earlier import is replaced from here on, so until this one is complete vc-files must not count on it.
+    rm -f /opt/charon/vc-files/imported
+
+    # Replace the keystores and definitions, but keep the slashing protection DB
+    # (validators/slashing_protection.sqlite). validator_keys is where earlier versions copied the keystores.
+    rm -rf "${VC_DATA_DIR}/validator_keys" "${VC_SECRETS_DIR}" "${VC_KEYS_DIR}"/0x*
+    mkdir -p "${VC_KEYS_DIR}"
+
+    # Copy validator keys to VC directory
+    echo "Importing validator keys..."
+    cp -r "${CHARON_KEYS_DIR}/secrets" "${VC_SECRETS_DIR}"
+    cp -r "${CHARON_KEYS_DIR}/validators"/0x* "${VC_KEYS_DIR}/"
+    echo "Imported $(ls -d "${VC_KEYS_DIR}"/0x* | wc -l) keystores"
+
+    # Copy proposer preferences config to VC directory
+    echo "Importing proposer preferences config..."
+    cp "${CHARON_CONFIG_DIR}/validators/validator_definitions.yml" "${VC_KEYS_DIR}/"
+    echo "Imported proposer preferences config to ${VC_KEYS_DIR}/validator_definitions.yml"
+
+    # Copy builder preferences config to VC directory
+    echo "Importing builder preferences config..."
+    cp "${CHARON_CONFIG_DIR}/validators/builder_definitions.yml" "${VC_KEYS_DIR}/"
+    echo "Imported builder preferences config to ${VC_KEYS_DIR}/builder_definitions.yml"
+
+    # Lighthouse runs from its own copy, .charon keeps none.
+    # Tells vc-files that this client has an earlier import to start from, should writing the files fail later.
+    echo "lighthouse" >/opt/charon/vc-files/imported
+    rm -rf "${CHARON_CLAIMED_DIR}"
+else
+    echo "Nothing to import in .charon/vc-files, starting with the validator keys and settings imported before"
 fi
 
 exec lighthouse validator_client \
     --network "${NETWORK}" \
-    --datadir /opt/data \
+    --datadir "${VC_DATA_DIR}" \
     --beacon-nodes "${BEACON_NODE_ADDRESS}" \
-    --distributed \
     --disable-auto-discover \
     --init-slashing-protection \
     --metrics \
     --metrics-address 0.0.0.0 \
     --metrics-port 5064 \
-    "${EXTRA_FLAGS[@]}"
+    --distributed

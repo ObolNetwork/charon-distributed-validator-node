@@ -3,13 +3,12 @@
 # Integration test for export/import ASDB scripts with Nimbus VC.
 #
 # This script:
-# 1. Builds vc-nimbus image if needed
-# 2. Starts vc-nimbus via docker-compose with test override (no charon dependency)
-# 3. Sets up keystores in the container
-# 4. Stops container and imports sample slashing protection data
-# 5. Calls scripts/edit/vc/export_asdb.sh to export slashing protection (container stopped)
-# 6. Runs update-anti-slashing-db.sh to transform pubkeys
-# 7. Calls scripts/edit/vc/import_asdb.sh to import updated slashing protection (container stopped)
+# 1. Starts vc-nimbus via docker-compose with test override (no charon dependency)
+# 2. Sets up keystores with the beacon node image
+# 3. Stops container and imports sample slashing protection data
+# 4. Calls scripts/edit/vc/export_asdb.sh to export slashing protection (container stopped)
+# 5. Runs update-anti-slashing-db.sh to transform pubkeys
+# 6. Calls scripts/edit/vc/import_asdb.sh to import updated slashing protection (container stopped)
 #
 # Usage: ./scripts/edit/vc/test/test_nimbus_asdb.sh
 
@@ -52,11 +51,6 @@ COMPOSE_FILE="$TEST_COMPOSE_FILES" docker compose --profile vc-nimbus down 2>/de
 rm -rf "$TEST_DATA_DIR"
 mkdir -p "$TEST_DATA_DIR"
 
-# Copy run.sh into test data directory to satisfy the volume mount from base compose
-# (compose merge keeps the original mount ./nimbus/run.sh:/home/user/data/run.sh,
-# which conflicts with our test data mount unless we provide the file there)
-cp "$REPO_ROOT/nimbus/run.sh" "$TEST_DATA_DIR/run.sh"
-
 # Check prerequisites
 log_info "Checking prerequisites..."
 
@@ -98,15 +92,6 @@ log_info "Using compose files: $COMPOSE_FILE"
 # Create test output directory
 mkdir -p "$TEST_OUTPUT_DIR"
 
-# Step 0: Build vc-nimbus image if needed
-log_info "Step 0: Building vc-nimbus image..."
-
-if ! docker compose --profile vc-nimbus build vc-nimbus; then
-    log_error "Failed to build vc-nimbus image"
-    exit 1
-fi
-log_info "Image built successfully"
-
 # Step 1: Start vc-nimbus via docker-compose
 log_info "Step 1: Starting vc-nimbus via docker-compose..."
 
@@ -126,8 +111,12 @@ log_info "Container started successfully"
 # Step 2: Set up keystores using nimbus_beacon_node deposits import
 log_info "Step 2: Setting up keystores..."
 
-# Create a temporary directory in the container for importing
-docker compose exec -T vc-nimbus sh -c '
+# nimbus_beacon_node is in the beacon node image, not in the validator client one
+NIMBUS_BN_IMAGE="$(docker compose --profile vc-nimbus config --format json | jq -r '.services["vc-nimbus"].image' | sed 's|nimbus-validator-client|nimbus-eth2|')"
+docker run --rm --user root --network none --entrypoint sh \
+    -v "$TEST_FIXTURES_DIR/validator_keys":/home/validator_keys \
+    -v "$TEST_DATA_DIR":/home/user/data \
+    "$NIMBUS_BN_IMAGE" -c '
     mkdir -p /home/user/data/validators /tmp/keyimport
     
     for f in /home/validator_keys/keystore-*.json; do
