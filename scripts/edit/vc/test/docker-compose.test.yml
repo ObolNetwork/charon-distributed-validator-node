@@ -15,6 +15,13 @@ services:
     healthcheck:
       disable: true
 
+  # Mock vc-files service: the tests set up the keystores themselves
+  vc-files:
+    image: busybox:latest
+    entrypoint: ["true"]
+    volumes: []
+    environment: []
+
   vc-lodestar:
     depends_on: []
     entrypoint: ["sh", "-c", "tail -f /dev/null"]

@@ -35,6 +35,8 @@ if [ -d "${CHARON_KEYS_DIR}" ]; then
 
     # Lighthouse runs from its own copy, .charon keeps none.
     rm -rf "${CHARON_KEYS_DIR}" "${CHARON_CONFIG_DIR}"
+    # Tells vc-files that this client has an earlier import to start from, should writing the files fail later.
+    echo "lighthouse" >/opt/charon/vc-files/imported
 else
     echo "Nothing to import in .charon/vc-files, starting with the validator keys and settings imported before"
 fi

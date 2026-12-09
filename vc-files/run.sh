@@ -42,6 +42,17 @@ if charon alpha validator keys "${CLIENT}" \
     exit 0
 fi
 
-# A proposer config the client cannot take must not stop the validator client: it keeps what it imported before.
 rm -rf "${FILES_DIR}/keys" "${FILES_DIR}/config"
-echo "WARNING: writing the ${CLIENT} keys and proposer settings failed, the validator client starts with the ones it imported before"
+
+# A proposer config the client cannot take must not stop a validator client that ran before: it keeps what it
+# imported then. Its run.sh records that import in the imported file.
+if [ "$(cat "${FILES_DIR}/imported" 2>/dev/null)" = "${CLIENT}" ]; then
+    echo "WARNING: writing the ${CLIENT} keys and proposer settings failed, the validator client starts with the ones it imported before"
+    exit 0
+fi
+
+# Without an earlier import the validator client has nothing to start from, so stop here instead of letting it
+# restart in a loop.
+echo "ERROR: writing the ${CLIENT} keys and proposer settings failed and ${CLIENT} has no earlier import to start from." >&2
+echo "ERROR: check the charon logs and .charon/vc-config/proposer-config.json, then run docker compose up -d again." >&2
+exit 1
