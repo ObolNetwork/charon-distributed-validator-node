@@ -11,8 +11,8 @@
 # If writing the files fails, a VC that imported before starts with that import, and vc-files stops one that never
 # did, since it would have nothing to start from.
 # The vc-files service is in docker-compose.yml, beside the default lodestar that uses it too. After the proposer
-# config changes, run `docker compose up -d` rather than `docker compose restart <vc>`: only `up` writes the files
-# again.
+# config changes, run `docker compose up -d`, which writes the files again, then `docker compose restart <vc>`, which
+# makes the VC import them. A running VC does not pick them up, and until it restarts they stay in .charon/vc-files.
 
 x-vc-depends-on: &vc-depends-on
   charon:

@@ -131,6 +131,13 @@ services:
         tmpfs:
           size: 4096 # bytes, so nothing can fill memory through it
           mode: 0555 # root owned, so the non-root charon user can't write to it
+      # The same for the validator client files that vc-files leaves there until the validator client imports them.
+      - type: tmpfs
+        target: /opt/charon/.charon/vc-files
+        read_only: true
+        tmpfs:
+          size: 4096
+          mode: 0555
     restart: unless-stopped
     healthcheck:
       test: wget -qO- http://localhost:3620/readyz
