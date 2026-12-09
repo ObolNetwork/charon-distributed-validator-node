@@ -197,6 +197,7 @@ services:
         target: /run/prom_remote_write_token
     environment:
       SERVICE_OWNER: ${SERVICE_OWNER:-}
+      ALERT_DISCORD_IDS: "${ALERT_DISCORD_IDS:-}"
       CLUSTER_NAME: ${CLUSTER_NAME:-}
       CLUSTER_PEER: ${CLUSTER_PEER:-}
     volumes:
