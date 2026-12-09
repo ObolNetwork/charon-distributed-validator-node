@@ -11,7 +11,7 @@ jobs:
     # Ensures default fresh checkout can create containers.
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+    - uses: actions/checkout@v6.0.2
     - run: docker compose up --no-start
     - run: docker compose -f docker-compose.yml -f compose-debug.yml up --no-start
 
@@ -19,7 +19,7 @@ jobs:
     # Ensures the defaults only expose P2P ports and keep anonymous Grafana access read-only.
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+    - uses: actions/checkout@v6.0.2
     - run: 'pip install --only-binary :all: pyyaml==6.0.4'
     - run: python3 .github/scripts/check_exposure.py
 
@@ -27,7 +27,7 @@ jobs:
     # Ensures every sample .env produces a valid merged compose config.
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+    - uses: actions/checkout@v6.0.2
     - run: |
         for env in .env.sample.*; do
           echo "Rendering $env"
