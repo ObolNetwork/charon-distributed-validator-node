@@ -84,8 +84,30 @@ services:
   # | (__| | | | (_| | | | (_) | | | |
   #  \___|_| |_|\__,_|_|  \___/|_| |_|
 
+  # Charon v2.0.0-rc3 and earlier wrote .charon/vc-config/proposer-config.json with a numeric version, which later
+  # charon versions cannot read: they ignore it, and the validator client files are not written from it.
+  # Move such a file aside before charon starts, so charon writes a current one from the cluster lock and .env.
+  proposer-config-migrate:
+    image: busybox:${BUSYBOX_VERSION:-1.37.0}
+    network_mode: none
+    volumes:
+      - .charon:/opt/charon/.charon
+    command:
+      - sh
+      - -euc
+      - |
+        file=/opt/charon/.charon/vc-config/proposer-config.json
+        if [ -f "$$file" ] && grep -Eq '"version"[[:space:]]*:[[:space:]]*[0-9]' "$$file"; then
+          mv "$$file" "$$file.legacy-$$(date -u +%Y%m%dT%H%M%SZ)"
+          echo "Moved aside a proposer-config.json from charon v2.0.0-rc3 or earlier, charon writes a new one on start"
+        fi
+    restart: "no"
+
   charon:
     image: obolnetwork/charon:${CHARON_VERSION:-v2.0.0-rc6}
+    depends_on:
+      proposer-config-migrate:
+        condition: service_completed_successfully
     environment:
       - CHARON_BEACON_NODE_ENDPOINTS=${CHARON_BEACON_NODE_ENDPOINTS:-http://${CL:-lighthouse}:5052}
       - CHARON_BEACON_NODE_TIMEOUT=${CHARON_BEACON_NODE_TIMEOUT:-3s}

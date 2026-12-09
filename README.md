@@ -122,6 +122,9 @@ docker compose --profile "" down
 docker compose up -d
 ```
 
+> [!NOTE]
+> Charon v2.0.0-rc3 and earlier (CDVN v2.0.0-rc4 and earlier) wrote `.charon/vc-config/proposer-config.json` in a format that later charon versions cannot read. On start, the `proposer-config-migrate` service renames such a file to `proposer-config.json.legacy-<time>`, and charon then writes a new one from the cluster lock and `.env`. The builders in it now come from `CHARON_PROPOSER_CONFIG_BUILDER_URLS`, or `MEV_RELAYS` when that is empty, no longer from `CHARON_BUILDER_URLS`, and must be the same on every node in the cluster. If charon was already running v2.0.0-rc6 or later when you upgraded, it is not recreated: run `docker compose restart charon` once.
+
 ## Switch consensus layer client
 
 1. Stop the existing consensus layer client container.
