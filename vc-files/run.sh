@@ -2,8 +2,9 @@
 
 # Leaves what the selected validator client consumes in .charon/vc-files before it starts: its key shares in its
 # layout with `charon alpha validator keys`, and its proposer settings and flags with `charon alpha validator config`.
-# The validator client's run.sh moves them into its own data directory, so they only stay here until it starts.
-# Every start of this service picks up the current proposer config.
+# The validator client's run.sh moves them into its own data directory when it next starts. Every start of this
+# service picks up the current proposer config, also while the validator client is running: the files then stay
+# here until it restarts.
 
 set -e
 

@@ -6,8 +6,8 @@
 # in its layout in keys with `charon alpha validator keys`, and its proposer settings from
 # vc-config/proposer-config.json in config with `charon alpha validator config`, plus vc-flags.txt with the builder
 # flags Nimbus takes. Each VC mounts only that folder, moves its validator keys and settings into its own data
-# directory and runs only from there, so .charon keeps no copy of them. A VC restarted on its own finds the folder
-# empty and starts with what it moved before.
+# directory and runs only from there. A VC restarted on its own imports a bundle that is waiting there, and
+# otherwise starts with what it moved before.
 # On a first start, `docker compose up -d` waits for vc-files until charon has written the proposer config, which it
 # does once it reaches the beacon node: up to 10 minutes. If that is interrupted, run `docker compose up -d` again.
 # If writing the files fails, a VC that imported before starts with that import, and vc-files stops one that never
