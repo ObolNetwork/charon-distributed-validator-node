@@ -34,7 +34,7 @@ done
 
 # Start from empty directories, so files of removed validators or of a client used before are not kept. The
 # directory itself stays, the validator clients mount it.
-rm -rf "${FILES_DIR}/keys" "${FILES_DIR}/config"
+rm -rf "${FILES_DIR}/keys" "${FILES_DIR}/config" "${FILES_DIR}/client"
 
 # Lighthouse's definitions name the keystores by absolute path under its data directory: /opt/data in its
 # container, where its run.sh copies them. The other clients ignore --lighthouse-dir.
@@ -46,10 +46,12 @@ if charon alpha validator keys "${CLIENT}" \
         --proposer-config-file="${PROPOSER_CONFIG_FILE}" \
         --validator-keys-dir="${NODE_DIR}/validator_keys" \
         --lighthouse-dir=/opt/data; then
+    # Names the client the files are for: each client has its own layout, and its run.sh refuses another one's.
+    echo "${CLIENT}" >"${FILES_DIR}/client"
     exit 0
 fi
 
-rm -rf "${FILES_DIR}/keys" "${FILES_DIR}/config"
+rm -rf "${FILES_DIR}/keys" "${FILES_DIR}/config" "${FILES_DIR}/client"
 
 # A proposer config the client cannot take must not stop a validator client that ran before: it keeps what it
 # imported then. Its run.sh records that import in the imported file.

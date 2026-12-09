@@ -20,6 +20,14 @@ if [ "$(id -u)" = "0" ]; then
 fi
 
 if [ -d "${CHARON_KEYS_DIR}" ]; then
+    # vc-files writes the files for the client in VC, which can differ from the one the profiles start. Its layout
+    # is not this client's, so stop before replacing any keys.
+    FILES_CLIENT="$(cat /opt/charon/vc-files/client 2>/dev/null || true)"
+    if [ "${FILES_CLIENT}" != "nimbus" ]; then
+        echo "ERROR: .charon/vc-files holds the files of '${FILES_CLIENT}', not of nimbus. Set VC=vc-nimbus in .env and run docker compose up -d again." >&2
+        exit 1
+    fi
+
     # Replace the keystores and settings, but keep the slashing protection DB
     # (validators/slashing_protection.sqlite3*).
     rm -rf "${VC_SECRETS_DIR}" "${VC_KEYS_DIR}"/0x*
@@ -43,7 +51,7 @@ if [ -d "${CHARON_KEYS_DIR}" ]; then
     echo "Imported builder preferences config as flags from vc-flags.txt: Nimbus doesn't read a builder config file"
 
     # Nimbus runs from its own copy, .charon keeps none.
-    rm -rf "${CHARON_KEYS_DIR}" "${CHARON_CONFIG_DIR}"
+    rm -rf "${CHARON_KEYS_DIR}" "${CHARON_CONFIG_DIR}" /opt/charon/vc-files/client
     # Tells vc-files that this client has an earlier import to start from, should writing the files fail later.
     echo "nimbus" >/opt/charon/vc-files/imported
 else
