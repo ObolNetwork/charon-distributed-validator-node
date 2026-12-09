@@ -28,17 +28,7 @@ services:
     volumes:
       - ./tempo:/etc/tempo:ro
       - ./data/tempo:/opt/tempo
-    # Grafana reaches Tempo and Loki over the monitoring network defined in docker-compose.yml.
-    networks: [default, monitoring]
-    restart: unless-stopped
-
-  loki:
-    image: grafana/loki:${LOKI_VERSION:-3.7.11}
-    user: ":"
-    command: -config.file=/etc/loki/loki.yml
-    volumes:
-      - ./loki/loki.yml:/etc/loki/loki.yml:ro
-      - ./data/loki:/loki
+    # Grafana reaches Tempo over the monitoring network defined in docker-compose.yml.
     networks: [default, monitoring]
     restart: unless-stopped
 
