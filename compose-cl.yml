@@ -13,9 +13,6 @@ services:
   cl-grandine:
     profiles: [ cl-grandine ]
     image: sifrai/grandine:${CL_GRANDINE_VERSION:-${GRANDINE_VERSION:-3.0.0-rc.5}}
-    depends_on:
-      jwt-init:
-        condition: service_completed_successfully
     restart: unless-stopped
     labels:
       - "alloy-monitored=${CL_GRANDINE_ALLOY_MONITORED:-true}"
@@ -35,7 +32,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-grandine:/root/.grandine
       - jwt:/jwt:ro
@@ -51,9 +47,6 @@ services:
   cl-lighthouse:
     profiles: [ cl-lighthouse ]
     image: sigp/lighthouse:${CL_LIGHTHOUSE_VERSION:-${LIGHTHOUSE_VERSION:-v8.4.0-rc.1}}
-    depends_on:
-      jwt-init:
-        condition: service_completed_successfully
     restart: unless-stopped
     labels:
       - "alloy-monitored=${CL_LIGHTHOUSE_ALLOY_MONITORED:-true}"
@@ -76,7 +69,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/lighthouse:/opt/app/beacon # Keep data in lighthouse and not cl-lighthouse for backwards compatibility
       - jwt:/opt/jwt:ro
@@ -91,9 +83,8 @@ services:
   cl-teku:
     profiles: [ cl-teku ]
     image: consensys/teku:${CL_TEKU_VERSION:-26.11.1}
-    depends_on:
-      jwt-init:
-        condition: service_completed_successfully
+    # The image defaults to uid 1000; root matches the execution clients, which own the Engine API secret.
+    user: root
     restart: unless-stopped
     labels:
       - "alloy-monitored=${CL_TEKU_ALLOY_MONITORED:-true}"
@@ -115,7 +106,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-teku:/opt/teku/data
       - jwt:/jwt:ro
@@ -130,9 +120,6 @@ services:
   cl-lodestar:
     profiles: [ cl-lodestar ]
     image: chainsafe/lodestar:${CL_LODESTAR_VERSION:-v2.0.0}
-    depends_on:
-      jwt-init:
-        condition: service_completed_successfully
     restart: unless-stopped
     labels:
       - "alloy-monitored=${CL_LODESTAR_ALLOY_MONITORED:-true}"
@@ -154,7 +141,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-lodestar:/opt/lodestar/data
       - jwt:/jwt:ro
@@ -168,10 +154,7 @@ services:
 
   cl-prysm:
     profiles: [ cl-prysm ]
-    image: gcr.io/prysmaticlabs/prysm/beacon-chain:${CL_PRYSM_VERSION:-v7.4.0}
-    depends_on:
-      jwt-init:
-        condition: service_completed_successfully
+    image: gcr.io/offchainlabs/prysm/beacon-chain:${CL_PRYSM_VERSION:-v7.4.0}
     restart: unless-stopped
     labels:
       - "alloy-monitored=${CL_PRYSM_ALLOY_MONITORED:-true}"
@@ -192,7 +175,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:13000/tcp
       - ${CL_PORT_P2P:-9000}:12000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-prysm:/data
       - jwt:/jwt:ro
@@ -207,9 +189,8 @@ services:
   cl-nimbus:
     profiles: [ cl-nimbus ]
     image: statusim/nimbus-eth2:${CL_NIMBUS_VERSION:-multiarch-v26.11.2}
-    depends_on:
-      jwt-init:
-        condition: service_completed_successfully
+    # The image defaults to uid 1000; root matches the execution clients, which own the Engine API secret.
+    user: root
     restart: unless-stopped
     labels:
       - "alloy-monitored=${CL_NIMBUS_ALLOY_MONITORED:-true}"
@@ -234,7 +215,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-nimbus:/data
       - jwt:/jwt:ro

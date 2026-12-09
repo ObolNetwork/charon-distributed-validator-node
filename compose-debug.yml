@@ -5,7 +5,7 @@
 
 services:
   cadvisor:
-    image: ghcr.io/google/cadvisor:${CADVISOR_VERSION:-v0.60.6}
+    image: ghcr.io/google/cadvisor:${CADVISOR_VERSION:-v0.61.0}
     command: --raw_cgroup_prefix_whitelist=/docker/ --disable_metrics=hugetlb
     privileged: true
     volumes:
@@ -26,19 +26,9 @@ services:
     user: ":"
     command: -config.file=/etc/tempo/tempo.yaml
     volumes:
-      - ./tempo:/etc/tempo
+      - ./tempo:/etc/tempo:ro
       - ./data/tempo:/opt/tempo
-    # Grafana reaches Tempo and Loki over the monitoring network defined in docker-compose.yml.
-    networks: [default, monitoring]
-    restart: unless-stopped
-
-  loki:
-    image: grafana/loki:${LOKI_VERSION:-3.7.9}
-    user: ":"
-    command: -config.file=/etc/loki/loki.yml
-    volumes:
-      - ./loki/loki.yml:/etc/loki/loki.yml
-      - ./data/loki:/loki
+    # Grafana reaches Tempo over the monitoring network defined in docker-compose.yml.
     networks: [default, monitoring]
     restart: unless-stopped
 

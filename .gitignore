@@ -11,7 +11,13 @@ cluster-lock.json
 data/
 .idea
 .charon
+# Teku directory for slashing protection files
+teku/validator/
+# Teku directory for storing logs
+teku/logs/
+# Configs that older releases rendered here; they are now rendered inside the containers.
 prometheus/prometheus.yml
+alloy/config.alloy
 commit-boost/config.toml
 
 # Cluster data and keys
@@ -27,5 +33,5 @@ commit-boost/config.toml
 !scripts/edit/**/test/fixtures/.charon/
 !scripts/edit/**/test/fixtures/.charon/**
 
-# Your own Engine API secret, if you provide one. The jwt-init service in docker-compose.yml generates one otherwise.
+# Your own Engine API secret, if you provide one. The execution client generates one otherwise.
 jwt/jwt.hex*
