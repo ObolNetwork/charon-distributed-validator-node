@@ -26,9 +26,9 @@ Alternatives:
 
 The repository uses a **profile-based multi-client architecture** where different Ethereum client implementations can be swapped via `.env` configuration:
 
-- **Compose file structure**: `compose-el.yml` (execution), `compose-cl.yml` (consensus), `compose-vc.yml` (validator), `compose-mev.yml` (MEV), and `docker-compose.yml` (main/monitoring)
+- **Compose file structure**: `compose-el.yml` (execution), `compose-cl.yml` (consensus), `compose-vc.yml` (validator), `compose-mev.yml` (MEV), `compose-monitoring.yml` (monitoring), and `docker-compose.yml` (main)
 - **Client selection**: Set via environment variables `EL`, `CL`, `VC`, `MEV` in `.env` (e.g., `EL=el-nethermind`, `CL=cl-lighthouse`, `VC=vc-lodestar`, `MEV=mev-mevboost`)
-- **Profiles**: Docker Compose profiles automatically activate the selected clients via `COMPOSE_PROFILES=${EL},${CL},${VC},${MEV}`
+- **Profiles**: Docker Compose profiles automatically activate the selected clients via `COMPOSE_PROFILES=${EL},${CL},${VC},${MEV},${MONITORING}`
 - **Service naming**: Client services use prefixed names (e.g., `el-nethermind`, `cl-lighthouse`, `vc-lodestar`) while the main compose file uses unprefixed names for backward compatibility
 
 ### Supported Clients
@@ -123,6 +123,7 @@ docker compose exec charon charon alpha test <suite> --publish   # infra | peers
 
 - `NETWORK`: Ethereum network (mainnet, hoodi)
 - `EL`, `CL`, `VC`, `MEV`: Client selection (determines which Docker profiles activate)
+- `MONITORING`: Monitoring services to start (`monitoring-metrics`, `monitoring-visualization`, `monitoring-log-aggregator`, `monitoring-log-collector`)
 - `CHARON_BEACON_NODE_ENDPOINTS`: Override default beacon node (defaults to selected CL client)
 - `CHARON_FALLBACK_BEACON_NODE_ENDPOINTS`: Fallback beacon nodes for redundancy
 - `BUILDER_API_ENABLED`: Enable/disable MEV-boost integration
@@ -153,9 +154,9 @@ Located in `scripts/edit/`, these automate complex cluster modification operatio
 
 - **Grafana** (port 3000): Dashboards for cluster health, validator performance
 - **Prometheus**: Metrics collection from all services
-- **Loki**: Log aggregation (optional, via `CHARON_LOKI_ADDRESSES`)
+- **Loki**: Log aggregation (`monitoring-log-aggregator`)
 - **Tempo**: Distributed tracing (debug profile)
-- **Alloy**: Log and metric forwarding (uses `alloy-monitored` labels on services)
+- **Alloy**: Log forwarding to `CHARON_LOKI_ADDRESSES` (`monitoring-log-collector`, uses `alloy-monitored` labels on services)
 
 Access Grafana at `http://localhost:3000` (or `${MONITORING_PORT_GRAFANA}`).
 

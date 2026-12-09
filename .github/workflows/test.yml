@@ -24,7 +24,7 @@ jobs:
     - run: python3 .github/scripts/check_exposure.py
 
   render_configs:
-    # Ensures every sample .env and the logging overlay produce a valid merged compose config.
+    # Ensures every sample .env produces a valid merged compose config.
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
@@ -35,4 +35,3 @@ jobs:
           docker compose --profile '*' config --quiet
         done
         rm .env
-        docker compose -f docker-compose.yml -f logging.yml config --quiet

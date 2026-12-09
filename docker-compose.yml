@@ -188,6 +188,7 @@ services:
 
   prometheus:
     image: prom/prometheus:${PROMETHEUS_VERSION:-v3.16.0}
+    profiles: [""]
     user: ":"
     networks: [dvnode, monitoring]
     # The token is a file, not an environment variable, so inspecting the container does not reveal it.
@@ -206,6 +207,7 @@ services:
 
   grafana:
     image: grafana/grafana:${GRAFANA_VERSION:-13.3.3}
+    profiles: [""]
     ports:
       - ${MONITORING_IP_GRAFANA:-127.0.0.1}:${MONITORING_PORT_GRAFANA:-3000}:3000
     networks: [monitoring]

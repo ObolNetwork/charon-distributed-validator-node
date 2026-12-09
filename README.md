@@ -206,6 +206,20 @@ docker compose down cl-grandine
 docker compose up cl-grandine -d
 ```
 
+# Monitoring
+
+The `MONITORING` lines in `.env` choose which monitoring services from `compose-monitoring.yml` start. Comment a line out to leave that service out, or uncomment only `MONITORING=monitoring-none` to run none of them.
+
+| Value                       | Service                                                                  |
+|-----------------------------|--------------------------------------------------------------------------|
+| `monitoring-metrics`        | Prometheus                                                               |
+| `monitoring-visualization`  | Grafana                                                                  |
+| `monitoring-log-aggregator` | Loki                                                                     |
+| `monitoring-log-collector`  | Alloy, which sends the container logs to `CHARON_LOKI_ADDRESSES`         |
+
+> [!IMPORTANT]
+> An `.env` from an older release has no `MONITORING` lines, so Prometheus and Grafana no longer start with it. Copy the `MONITORING`, `COMPOSE_PROFILES` and `COMPOSE_FILE` lines from `.env.sample.<NETWORK>` into your `.env`. `logging.yml` no longer exists: if your `COMPOSE_FILE` lists it, remove it and uncomment the `monitoring-log-collector` line instead.
+
 # Security
 
 - **Grafana is only published on `127.0.0.1`.** To view it from another machine, use an SSH tunnel: `ssh -L 3000:127.0.0.1:3000 <user>@<node>`, then open `http://localhost:3000`. Anonymous visitors get read-only access, and password logins are disabled because dashboards and datasources are provisioned from this repo.
