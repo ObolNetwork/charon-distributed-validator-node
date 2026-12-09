@@ -209,7 +209,7 @@ docker compose up cl-grandine -d
 # Security
 
 - **Grafana is only published on `127.0.0.1`.** To view it from another machine, use an SSH tunnel: `ssh -L 3000:127.0.0.1:3000 <user>@<node>`, then open `http://localhost:3000`. Anonymous visitors get read-only access, and password logins are disabled because dashboards and datasources are provisioned from this repo.
-- **Docker-published ports bypass host firewalls such as `ufw`.** Only bind a port to a non-loopback address (e.g. `MONITORING_IP_GRAFANA`, `EL_IP_HTTP`) if a provider or network firewall restricts who can reach it. By default only the P2P ports are published on all interfaces.
+- **Docker-published ports bypass host firewalls such as `ufw`.** Only bind a port to a non-loopback address (e.g. `MONITORING_IP_GRAFANA`, `EL_IP_HTTP`) if a provider or network firewall restricts who can reach it. By default only the P2P ports are published on all interfaces. The beacon API is not published on the host: to publish it, see the `cl-lighthouse` example in `docker-compose.override.yml.sample`.
 - **Avoid descriptive hostnames.** DNS names and TLS certificates naming the network or what the node runs (e.g. `mainnet`, `validator`) make a node easy to find with internet-wide scans.
 - **The Engine API secret is unique to each deployment and is kept in memory.** The execution client generates it on start in the `jwt` volume, which only the execution and consensus clients mount. It is not a file in this directory and is not written to disk.
   - **Rotation:** the secret exists while the execution or the consensus client is running, so restarting one of them keeps it. After both were stopped, for example by `docker compose down` or a reboot, the execution client generates a new one.

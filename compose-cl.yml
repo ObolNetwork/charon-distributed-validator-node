@@ -32,7 +32,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-grandine:/root/.grandine
       - jwt:/jwt:ro
@@ -70,7 +69,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/lighthouse:/opt/app/beacon # Keep data in lighthouse and not cl-lighthouse for backwards compatibility
       - jwt:/opt/jwt:ro
@@ -108,7 +106,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-teku:/opt/teku/data
       - jwt:/jwt:ro
@@ -144,7 +141,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-lodestar:/opt/lodestar/data
       - jwt:/jwt:ro
@@ -179,7 +175,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:13000/tcp
       - ${CL_PORT_P2P:-9000}:12000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-prysm:/data
       - jwt:/jwt:ro
@@ -220,7 +215,6 @@ services:
     ports:
       - ${CL_PORT_P2P:-9000}:9000/tcp
       - ${CL_PORT_P2P:-9000}:9000/udp
-      - ${CL_IP_HTTP:-127.0.0.1}:${CL_PORT_HTTP:-5052}:5052
     volumes:
       - ./data/cl-nimbus:/data
       - jwt:/jwt:ro
