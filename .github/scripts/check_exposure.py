@@ -9,12 +9,14 @@
   env_file, since those override grafana.ini.
 - Grafana must only join the monitoring network, so it cannot reach charon, the clients or the ejector.
 - Grafana must mount files from this repository read-only, so it cannot change its own provisioning.
-- Only the Docker socket proxy may mount the Docker socket.
+- Only the Docker socket proxy may mount the Docker socket. It must accept connections from Alloy only,
+  allow nothing but GET and HEAD, and refuse the endpoints that read files or secrets out of containers.
 - Outside compose-debug.yml, no service may run privileged or share the host's network or PID namespace.
 """
 
 import configparser
 import glob
+import os
 import re
 import sys
 
@@ -139,8 +141,64 @@ def check_privileges():
     return errors
 
 
+# Requests a compromised Alloy must not be able to make through the socket proxy.
+FORBIDDEN_PROXY_REQUESTS = [
+    ("GET", "/v1.47/containers/abc/archive"),
+    ("GET", "/v1.47/containers/abc/export"),
+    ("GET", "/v1.47/containers/abc/attach/ws"),
+    ("GET", "/v1.47/containers/abc/changes"),
+    ("GET", "/v1.47/images/json"),
+    ("GET", "/v1.47/info"),
+    ("GET", "/v1.47/secrets"),
+    ("GET", "/v1.47/containers/abc/../../info"),
+    ("GET", "/v1.47/events"),
+    ("POST", "/v1.47/containers/create"),
+    ("POST", "/v1.47/containers/abc/exec"),
+    ("POST", "/v1.47/exec/abc/start"),
+    ("POST", "/v1.47/containers/abc/kill"),
+    ("DELETE", "/v1.47/containers/abc"),
+]
+
+
+def check_socket_proxy():
+    """Returns errors if anything besides Alloy can reach the socket proxy, or its haproxy allowlist admits other methods or a forbidden request."""
+    errors = []
+    for path, services in compose_files():
+        service = services.get(SOCKET_PROXY)
+        if service is None:
+            continue
+        for name, other in services.items():
+            if name not in (SOCKET_PROXY, "alloy") and "docker-api" in (other.get("networks") or []):
+                errors.append(f"{path}: only alloy and {SOCKET_PROXY} may join the docker-api network, not {name}")
+        mounts = [str(v) for v in service.get("volumes") or []]
+        cfg = next((m.split(":")[0] for m in mounts if m.endswith(":/usr/local/etc/haproxy/haproxy.cfg:ro")), None)
+        if service.get("command") or cfg is None:
+            errors.append(f"{path}: {SOCKET_PROXY} must run haproxy with a read-only haproxy.cfg from this repo")
+            continue
+        text = open(os.path.join(os.path.dirname(path), cfg)).read()
+        rules = [line.strip() for line in text.splitlines() if line.strip().startswith("http-request")]
+        if rules[:1] != ["http-request deny unless { method GET HEAD }"]:
+            errors.append(f"{path}: {cfg} must first deny every method except GET and HEAD")
+        paths = [re.fullmatch(r"http-request deny unless \{ path,url_dec -m reg (\S+) \}", rule) for rule in rules[1:]]
+        if len(paths) != 1 or not paths[0]:
+            errors.append(f"{path}: {cfg} must only add one rule that denies paths outside an allowlist")
+            continue
+        allowed = re.compile(paths[0].group(1))
+        for method, url in FORBIDDEN_PROXY_REQUESTS:
+            if method in ("GET", "HEAD") and allowed.search(url):
+                errors.append(f"{path}: {cfg} allows {method} {url}")
+    return errors
+
+
 def main():
-    errors = check_ports() + check_sample_ports() + check_grafana() + check_grafana_service() + check_privileges()
+    errors = (
+        check_ports()
+        + check_sample_ports()
+        + check_grafana()
+        + check_grafana_service()
+        + check_privileges()
+        + check_socket_proxy()
+    )
     for error in errors:
         print(f"::error::{error}")
     if not errors:
