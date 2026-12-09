@@ -107,14 +107,24 @@ fi
 
 echo "Importing slashing protection data into vc-nimbus container..."
 
-# Import slashing protection data using a temporary container based on the vc-nimbus service.
-# The input file is bind-mounted into the container at /tmp/import.json (read-only).
-# Note: slashingdb commands are in nimbus_beacon_node, not nimbus_validator_client.
+# Note: slashingdb commands are in nimbus_beacon_node, not nimbus_validator_client. So this runs the beacon node
+# image, with the tag and the data directory of the vc-nimbus service, in a temporary container without network.
+# Root as vc-nimbus starts: vc-nimbus hands its data directory back to uid 1000 on its next start.
+VC_NIMBUS_CONFIG="$(docker compose --profile vc-nimbus config --format json | jq '.services["vc-nimbus"]')"
+NIMBUS_BN_IMAGE="$(echo "$VC_NIMBUS_CONFIG" | jq -r '.image' | sed 's|nimbus-validator-client|nimbus-eth2|')"
+NIMBUS_DATA_DIR="$(echo "$VC_NIMBUS_CONFIG" | jq -r '.volumes[] | select(.target == "/home/user/data") | .source')"
+
+if [ -z "$NIMBUS_BN_IMAGE" ] || [ -z "$NIMBUS_DATA_DIR" ]; then
+    echo "Error: could not read the image and data directory of vc-nimbus from docker compose config" >&2
+    exit 1
+fi
+
+# Import slashing protection data. The input file is bind-mounted into the container at /tmp/import.json (read-only).
 # Nimbus requires --data-dir BEFORE the subcommand.
-if ! docker compose run --rm -T --no-deps \
-    --entrypoint sh \
+if ! docker run --rm --user root --network none \
+    -v "$NIMBUS_DATA_DIR":/home/user/data \
     -v "$INPUT_FILE":/tmp/import.json:ro \
-    vc-nimbus -c "/home/user/nimbus_beacon_node --data-dir=/home/user/data slashingdb import /tmp/import.json"; then
+    "$NIMBUS_BN_IMAGE" --data-dir=/home/user/data slashingdb import /tmp/import.json; then
     echo "Error: Failed to import slashing protection into vc-nimbus container" >&2
     exit 1
 fi

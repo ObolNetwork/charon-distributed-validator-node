@@ -98,15 +98,6 @@ log_info "Using compose files: $COMPOSE_FILE"
 # Create test output directory
 mkdir -p "$TEST_OUTPUT_DIR"
 
-# Step 0: Build vc-nimbus image if needed
-log_info "Step 0: Building vc-nimbus image..."
-
-if ! docker compose --profile vc-nimbus build vc-nimbus; then
-    log_error "Failed to build vc-nimbus image"
-    exit 1
-fi
-log_info "Image built successfully"
-
 # Step 1: Start vc-nimbus via docker-compose
 log_info "Step 1: Starting vc-nimbus via docker-compose..."
 
@@ -126,8 +117,12 @@ log_info "Container started successfully"
 # Step 2: Set up keystores using nimbus_beacon_node deposits import
 log_info "Step 2: Setting up keystores..."
 
-# Create a temporary directory in the container for importing
-docker compose exec -T vc-nimbus sh -c '
+# nimbus_beacon_node is in the beacon node image, not in the validator client one
+NIMBUS_BN_IMAGE="$(docker compose --profile vc-nimbus config --format json | jq -r '.services["vc-nimbus"].image' | sed 's|nimbus-validator-client|nimbus-eth2|')"
+docker run --rm --user root --network none --entrypoint sh \
+    -v "$TEST_FIXTURES_DIR/validator_keys":/home/validator_keys \
+    -v "$TEST_DATA_DIR":/home/user/data \
+    "$NIMBUS_BN_IMAGE" -c '
     mkdir -p /home/user/data/validators /tmp/keyimport
     
     for f in /home/validator_keys/keystore-*.json; do
