@@ -178,8 +178,11 @@ services:
     image: prom/prometheus:${PROMETHEUS_VERSION:-v3.15.1}
     user: ":"
     networks: [dvnode, monitoring]
+    # The token is a file, not an environment variable, so inspecting the container does not reveal it.
+    configs:
+      - source: prom_remote_write_token
+        target: /run/prom_remote_write_token
     environment:
-      PROM_REMOTE_WRITE_TOKEN: ${PROM_REMOTE_WRITE_TOKEN}
       SERVICE_OWNER: ${SERVICE_OWNER:-obol-cdvn}
       CLUSTER_NAME: ${CLUSTER_NAME:-}
       CLUSTER_PEER: ${CLUSTER_PEER:-}
@@ -209,6 +212,13 @@ networks:
   dvnode:
   # Grafana only joins this network, so it can reach the monitoring backends but not charon or the clients.
   monitoring:
+
+configs:
+  # A config with content, unlike a secret from an environment variable, still works when PROM_REMOTE_WRITE_TOKEN
+  # is unset (older .env files comment it out): Prometheus then exits on its own and nothing else is held back.
+  # The prefix keeps the content non-empty: Compose treats empty content as a file config on the project directory.
+  prom_remote_write_token:
+    content: "token=${PROM_REMOTE_WRITE_TOKEN:-}"
 
 volumes:
   # Holds the Engine API secret. The execution client generates it on start and the consensus client reads it.

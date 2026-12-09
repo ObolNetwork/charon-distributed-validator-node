@@ -6,6 +6,13 @@ then
   exit 1
 fi
 
+# Compose puts the token in a file; the variable still works if an override file sets it.
+TOKEN_FILE="/run/prom_remote_write_token"
+if [ -z "$PROM_REMOTE_WRITE_TOKEN" ] && [ -f "$TOKEN_FILE" ]; then
+  PROM_REMOTE_WRITE_TOKEN="$(cat "$TOKEN_FILE")"
+  PROM_REMOTE_WRITE_TOKEN="${PROM_REMOTE_WRITE_TOKEN#token=}"
+fi
+
 if [ -z "$PROM_REMOTE_WRITE_TOKEN" ]
 then
   echo "\$PROM_REMOTE_WRITE_TOKEN variable is empty" >&2
