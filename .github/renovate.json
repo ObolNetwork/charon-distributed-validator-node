@@ -33,54 +33,6 @@
       ],
       "datasourceTemplate": "docker",
       "description": "Images with the tag as a variable default, also nested: image:${A:-${B:-tag}}"
-    },
-    {
-      "description": "Validator client built locally on the official image: its version is an image tag and a build argument",
-      "customType": "regex",
-      "fileMatch": [
-        "^compose-vc\\.yml$"
-      ],
-      "matchStrings": [
-        "\\$\\{VC_LIGHTHOUSE_VERSION:-(?<currentValue>[^}]+)\\}"
-      ],
-      "depNameTemplate": "sigp/lighthouse",
-      "datasourceTemplate": "docker"
-    },
-    {
-      "description": "Validator client built locally on the official image: its version is an image tag and a build argument",
-      "customType": "regex",
-      "fileMatch": [
-        "^compose-vc\\.yml$"
-      ],
-      "matchStrings": [
-        "\\$\\{VC_NIMBUS_VERSION:-(?<currentValue>[^}]+)\\}"
-      ],
-      "depNameTemplate": "statusim/nimbus-validator-client",
-      "datasourceTemplate": "docker"
-    },
-    {
-      "description": "Validator client built locally on the official image: its version is an image tag and a build argument",
-      "customType": "regex",
-      "fileMatch": [
-        "^compose-vc\\.yml$"
-      ],
-      "matchStrings": [
-        "\\$\\{VC_PRYSM_VERSION:-(?<currentValue>[^}]+)\\}"
-      ],
-      "depNameTemplate": "gcr.io/offchainlabs/prysm/validator",
-      "datasourceTemplate": "docker"
-    },
-    {
-      "description": "Validator client built locally on the official image: its version is an image tag and a build argument",
-      "customType": "regex",
-      "fileMatch": [
-        "^compose-vc\\.yml$"
-      ],
-      "matchStrings": [
-        "\\$\\{VC_TEKU_VERSION:-(?<currentValue>[^}]+)\\}"
-      ],
-      "depNameTemplate": "consensys/teku",
-      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
