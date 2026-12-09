@@ -11,7 +11,14 @@ discovery.docker "docker" {
 loki.process "docker" {
 	forward_to = [loki.write.default.receiver]
 
+	// Parse the Docker log format first, to extract the timestamp.
 	stage.docker { }
+
+	// Then drop anything older than 5 days.
+	stage.drop {
+		older_than          = "120h"
+		drop_counter_reason = "old_logs_rejected"
+	}
 }
 
 discovery.relabel "docker" {
