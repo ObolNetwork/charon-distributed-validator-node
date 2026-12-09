@@ -65,9 +65,9 @@ if [ -d "${CHARON_CLAIMED_DIR}" ]; then
     echo "Imported builder preferences config as flags from vc-flags.txt: Nimbus doesn't read a builder config file"
 
     # Nimbus runs from its own copy, .charon keeps none.
-    rm -rf "${CHARON_CLAIMED_DIR}"
     # Tells vc-files that this client has an earlier import to start from, should writing the files fail later.
     echo "nimbus" >/opt/charon/vc-files/imported
+    rm -rf "${CHARON_CLAIMED_DIR}"
 else
     echo "Nothing to import in .charon/vc-files, starting with the validator keys and settings imported before"
 fi

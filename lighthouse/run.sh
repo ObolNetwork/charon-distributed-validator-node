@@ -56,9 +56,9 @@ if [ -d "${CHARON_CLAIMED_DIR}" ]; then
     echo "Imported builder preferences config to ${VC_KEYS_DIR}/builder_definitions.yml"
 
     # Lighthouse runs from its own copy, .charon keeps none.
-    rm -rf "${CHARON_CLAIMED_DIR}"
     # Tells vc-files that this client has an earlier import to start from, should writing the files fail later.
     echo "lighthouse" >/opt/charon/vc-files/imported
+    rm -rf "${CHARON_CLAIMED_DIR}"
 else
     echo "Nothing to import in .charon/vc-files, starting with the validator keys and settings imported before"
 fi
