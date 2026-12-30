@@ -49,7 +49,7 @@ services:
   #      |___/
 
   lighthouse:
-    image: sigp/lighthouse:${LIGHTHOUSE_VERSION:-v8.4.0-rc.1}
+    image: sigp/lighthouse:${LIGHTHOUSE_VERSION:-v9.0.0}
     profiles: [""]
     ports:
       - ${LIGHTHOUSE_PORT_P2P:-9000}:9000/tcp # P2P TCP
@@ -85,7 +85,7 @@ services:
   #  \___|_| |_|\__,_|_|  \___/|_| |_|
 
   charon:
-    image: obolnetwork/charon:${CHARON_VERSION:-v2.0.0-rc6}
+    image: obolnetwork/charon:${CHARON_VERSION:-v2.0.0}
     environment:
       - CHARON_BEACON_NODE_ENDPOINTS=${CHARON_BEACON_NODE_ENDPOINTS:-http://${CL:-lighthouse}:5052}
       - CHARON_BEACON_NODE_TIMEOUT=${CHARON_BEACON_NODE_TIMEOUT:-3s}
@@ -150,7 +150,7 @@ services:
 
   vc-files:
     profiles: ["", vc-lodestar, vc-lighthouse, vc-nimbus, vc-prysm, vc-teku]
-    image: obolnetwork/charon:${CHARON_VERSION:-v2.0.0-rc6}
+    image: obolnetwork/charon:${CHARON_VERSION:-v2.0.0}
     # Starts as root so run.sh can hand .charon/vc-files to the charon user; the charon commands run as that user.
     user: root
     depends_on: [charon]
@@ -171,7 +171,7 @@ services:
   # |_|\___/ \__,_|\___||___/\__\__,_|_|
 
   lodestar:
-    image: chainsafe/lodestar:${LODESTAR_VERSION:-v2.0.0}
+    image: chainsafe/lodestar:${LODESTAR_VERSION:-v2.1.1}
     profiles: [""]
     depends_on:
       charon:
